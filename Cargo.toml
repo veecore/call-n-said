@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "call-n-said",
+    "gui"
+]
+
+resolver = "2"
