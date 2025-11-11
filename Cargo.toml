@@ -1,7 +1,9 @@
 [workspace]
 members = [
     "call-n-said",
-    "gui"
+    # The lsp is killing me
+    # "gui",
+    "gui-whatsapp"
 ]
 
 resolver = "2"

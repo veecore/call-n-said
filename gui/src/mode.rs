@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use call_n_said::{Guess, calls::Calls};
+use call_n_said::{Guess, solvers::Solver};
 use eframe::egui::{Color32, RichText, Ui};
 
 use crate::{
@@ -75,13 +75,13 @@ impl BotVsBotMode {
             });
 
             column(&mut columns[1], |ui| {
-                DisplayHistory::new(&self.bot_b, &self.bot_b.history()).display(ui);
+                DisplayHistory::new(&self.bot_b, self.bot_b.history()).display(ui);
             });
         });
 
-        if is_winner(&self.bot_a.history()) {
+        if is_winner(self.bot_a.history()) {
             announce_winner(ui, &self.bot_a, self.bot_a.password);
-        } else if is_winner(&self.bot_b.history()) {
+        } else if is_winner(self.bot_b.history()) {
             announce_winner(ui, &self.bot_b, self.bot_b.password);
         } else {
             // FIXME: This shouldn't be moving
@@ -119,7 +119,7 @@ impl Default for BotVsBotMode {
 }
 
 pub struct AssistMode {
-    assists: Calls,
+    assists: Solver,
     chosen_name: Cow<'static, str>,
     pending_result: GuessResultInput,
     last_guess: Option<Guess>,
@@ -156,7 +156,7 @@ impl AssistMode {
 impl Default for AssistMode {
     fn default() -> Self {
         Self {
-            assists: Calls::default(),
+            assists: Solver::default(),
             chosen_name: "You".into(),
             pending_result: GuessResultInput::default(),
             last_guess: None,
@@ -196,14 +196,14 @@ impl HumanVsBotMode {
                 column(&mut columns[0], |ui| {
                     DisplayHistory::new(&self.human, &self.human.history).display(ui);
 
-                    if is_winner(&self.bot.history()) || is_winner(&self.human.history) {
+                    if is_winner(self.bot.history()) || is_winner(&self.human.history) {
                         return;
                     }
 
-                    if !self.is_bot_turn() {
-                        if let Some(guess) = self.human.current_guess.get_from_ui(ui) {
-                            self.record_human_guess(guess);
-                        }
+                    if !self.is_bot_turn()
+                        && let Some(guess) = self.human.current_guess.get_from_ui(ui)
+                    {
+                        self.record_human_guess(guess);
                     }
                 });
 
@@ -214,7 +214,7 @@ impl HumanVsBotMode {
 
             if is_winner(&self.human.history) {
                 announce_winner(ui, &self.human, humman_password);
-            } else if is_winner(&self.bot.history()) {
+            } else if is_winner(self.bot.history()) {
                 announce_winner(ui, &self.bot, self.bot.password);
             } else if self.is_bot_turn() {
                 self.make_bot_guess(humman_password);

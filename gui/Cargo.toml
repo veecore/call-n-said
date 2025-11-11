@@ -5,5 +5,15 @@ edition = "2024"
 
 [dependencies]
 call-n-said = {path = "../call-n-said", version = "0.1.0"}
-eframe = "0.32.2"
+eframe = {version = "0.32.2"}
 egui_extras = "0.32.2"
+
+# Web-specific dependencies
+# [target.'cfg(target_arch = "wasm32")'.dependencies]
+# log = "*"
+# wasm-bindgen = "0.2"
+# wasm-bindgen-futures = "0.4"
+# web-sys = { version = "0.3", features = ["Window"] }
+# console_error_panic_hook = "0.1"
+# tracing-wasm = "0.2"
+# getrandom = { version = "0.3", features = ["wasm_js"] }

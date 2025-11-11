@@ -170,7 +170,7 @@ impl GuessInput {
             } else {
                 ui.label(RichText::new("Press Enter to submit").weak().small());
             }
-            return None;
+            None
         })
         .inner
     }
@@ -237,7 +237,7 @@ impl HumanPassword {
 
     pub fn parse(&mut self) {
         if let HumanPasswordState::Entering(buf) = &self.inner {
-            match parse_guess(&buf) {
+            match parse_guess(buf) {
                 Ok(guess) => {
                     self.inner = HumanPasswordState::Entered(guess);
                     self.last_error = None;

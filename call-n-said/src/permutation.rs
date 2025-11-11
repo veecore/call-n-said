@@ -12,6 +12,7 @@ where
     Permutations::new(set)
 }
 
+#[allow(dead_code)]
 pub fn permute<const N: usize, const R: usize, T: Copy>(set: &[T; N]) -> Permutations<'_, N, R, T> {
     assert!(R <= N, "R must be <= N");
     Permutations::new(set)

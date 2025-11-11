@@ -1,13 +1,13 @@
 use std::{borrow::Cow, fmt::Display};
 
-use call_n_said::{Guess, GuessResult, calls::Calls};
+use call_n_said::{Guess, GuessResult, solvers::Solver};
 use eframe::egui::Color32;
 
 use crate::helpers::{GuessInput, HumanPassword};
 
 pub struct Bot {
     pub password: Guess,
-    pub inner: Calls,
+    pub inner: Solver,
     pub chosen_name: Cow<'static, str>,
 }
 
@@ -26,14 +26,14 @@ impl Default for Bot {
     fn default() -> Self {
         Self {
             password: Guess::random(),
-            inner: Calls::default(),
+            inner: Solver::fusion(),
             chosen_name: "Bot".into(),
         }
     }
 }
 
 impl std::ops::Deref for Bot {
-    type Target = Calls;
+    type Target = Solver;
 
     fn deref(&self) -> &Self::Target {
         &self.inner

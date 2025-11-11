@@ -1,4 +1,4 @@
-use std::{fs::File, pin::Pin, time::Duration};
+// use std::{fs::File, pin::Pin, time::Duration};
 
 use eframe::egui::{self, Color32, RichText, Ui};
 use mode::{AssistMode, BotVsBotMode, HumanVsBotMode, Mode};
@@ -7,60 +7,65 @@ mod helpers;
 mod mode;
 mod players;
 
+#[allow(clippy::large_enum_variant)] // Game has plot-armour
 #[derive(Default)]
 pub enum AppScreen {
     #[default]
     MainMenu,
-    ResumingGame(ResumingGame),
+    // ResumingGame(ResumingGame),
     Game(Mode),
 }
 
-// In development
-#[allow(dead_code)]
-pub struct ResumingGame {
-    file: Pin<Box<dyn Future<Output = File>>>,
-    dot: usize
-}
+// // In development
+// #[allow(dead_code)]
+// pub struct ResumingGame {
+//     file: Pin<Box<dyn Future<Output = File>>>,
+//     dot: usize,
+// }
 
-impl ResumingGame {
-    fn start() -> ResumingGame {
-        // Placeholder
-        ResumingGame {
-            file: Box::pin(async { File::open("last_game").unwrap() }),
-            dot: 0,
-        }
-    }
+// impl ResumingGame {
+//     fn start() -> ResumingGame {
+//         // Placeholder
+//         ResumingGame {
+//             file: Box::pin(async { File::open("last_game").unwrap() }),
+//             dot: 0,
+//         }
+//     }
 
-    fn advance(&mut self, ui: &mut Ui) {
-        // Poll file
-        ui.centered_and_justified(|ui| {
-            ui.label(RichText::new("Resuming").strong().size(40.0).monospace());
-            std::thread::sleep(Duration::from_nanos(300));
+//     fn advance(&mut self, ui: &mut Ui) {
+//         // Poll file
+//         ui.centered_and_justified(|ui| {
+//             ui.label(RichText::new("Resuming").strong().size(40.0).monospace());
+//             std::thread::sleep(Duration::from_nanos(300));
 
-            ui.horizontal(|ui| {
-            if self.dot < 6{
-                ui.label(RichText::new(".").strong()/*.size(40.0)*/.monospace());             
-            } else {
-                ui.add_space(40.0);
-            }
+//             ui.horizontal(|ui| {
+//                 if self.dot < 6 {
+//                     ui.label(
+//                         RichText::new(".")
+//                             .strong() /*.size(40.0)*/
+//                             .monospace(),
+//                     );
+//                 } else {
+//                     ui.add_space(40.0);
+//                 }
 
-            if self.dot == 12 {
-                ui.label(RichText::new(".").strong().size(40.0).monospace());             
-            } else {
-                ui.add_space(40.0);
-            }
+//                 if self.dot == 12 {
+//                     ui.label(RichText::new(".").strong().size(40.0).monospace());
+//                 } else {
+//                     ui.add_space(40.0);
+//                 }
 
-            if self.dot == 18 {
-                ui.label(RichText::new(".").strong().size(40.0).monospace());             
-            } else {
-                ui.add_space(40.0);
-            }
-        })
+//                 if self.dot == 18 {
+//                     ui.label(RichText::new(".").strong().size(40.0).monospace());
+//                 } else {
+//                     ui.add_space(40.0);
+//                 }
+//             })
 
-            // self.
-        });
-    }
-}
+//             // self.
+//         });
+//     }
+// }
 
 #[derive(Default)]
 pub struct CallNSaidGame {
@@ -76,9 +81,9 @@ impl CallNSaidGame {
         self.current_screen = AppScreen::MainMenu;
     }
 
-    fn enter_resuming(&mut self) {
-        self.current_screen = AppScreen::ResumingGame(ResumingGame::start());
-    }
+    // fn enter_resuming(&mut self) {
+    //     self.current_screen = AppScreen::ResumingGame(ResumingGame::start());
+    // }
 
     fn main_menu_ui(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
@@ -90,7 +95,7 @@ impl CallNSaidGame {
                 })
                 .clicked()
             {
-                self.enter_resuming();
+                // self.enter_resuming();
             }
         });
 
@@ -193,11 +198,12 @@ impl eframe::App for CallNSaidGame {
         egui::CentralPanel::default().show(ctx, |ui| match &mut self.current_screen {
             AppScreen::MainMenu => self.main_menu_ui(ui),
             AppScreen::Game(_) => self.game_room_ui(ui),
-            AppScreen::ResumingGame(resuming_game) => resuming_game.advance(ui),
+            // AppScreen::ResumingGame(resuming_game) => resuming_game.advance(ui),
         });
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> Result<(), eframe::Error> {
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -211,3 +217,50 @@ fn main() -> Result<(), eframe::Error> {
         Box::new(|_cc| Ok(Box::new(CallNSaidGame::default()))),
     )
 }
+
+// #[cfg(target_arch = "wasm32")]
+// fn main() {
+//     use eframe::wasm_bindgen::JsCast as _;
+//     use eframe::web_sys;
+
+//     // Redirect `log` message to `console.log` and friends:
+//     eframe::WebLogger::init(log::LevelFilter::Debug).ok();
+
+//     let web_options = eframe::WebOptions::default();
+
+//     wasm_bindgen_futures::spawn_local(async {
+//         let document = web_sys::window()
+//             .expect("No window")
+//             .document()
+//             .expect("No document");
+
+//         let canvas = document
+//             .get_element_by_id("the_canvas_id")
+//             .expect("Failed to find the_canvas_id")
+//             .dyn_into::<web_sys::HtmlCanvasElement>()
+//             .expect("the_canvas_id was not a HtmlCanvasElement");
+
+//         let start_result = eframe::WebRunner::new()
+//             .start(
+//                 canvas,
+//                 web_options,
+//                 Box::new(|_cc| Ok(Box::new(CallNSaidGame::default()))),
+//             )
+//             .await;
+
+//         // Remove the loading text and spinner:
+//         if let Some(loading_text) = document.get_element_by_id("loading_text") {
+//             match start_result {
+//                 Ok(_) => {
+//                     loading_text.remove();
+//                 }
+//                 Err(e) => {
+//                     loading_text.set_inner_html(
+//                         "<p> The app has crashed. See the developer console for details. </p>",
+//                     );
+//                     panic!("Failed to start eframe: {e:?}");
+//                 }
+//             }
+//         }
+//     });
+// }

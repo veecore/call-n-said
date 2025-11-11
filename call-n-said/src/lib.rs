@@ -1,8 +1,7 @@
 //! Core game types: Digit, Guess, GuessResult
-#![feature(slice_as_array)]
 
-pub mod calls;
-pub mod permutation;
+mod permutation;
+pub mod solvers;
 
 use std::convert::TryFrom;
 use std::error::Error;
@@ -25,6 +24,21 @@ pub enum Digit {
     D7 = 7,
     D8 = 8,
     D9 = 9,
+}
+
+impl Digit {
+    pub const SET: [Self; 10] = [
+        Digit::D0,
+        Digit::D1,
+        Digit::D2,
+        Digit::D3,
+        Digit::D4,
+        Digit::D5,
+        Digit::D6,
+        Digit::D7,
+        Digit::D8,
+        Digit::D9,
+    ];
 }
 
 impl TryFrom<u8> for Digit {
@@ -55,18 +69,18 @@ impl From<Digit> for u8 {
 impl Display for Digit {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let ch = match self {
-            Digit::D0 => '0',
-            Digit::D1 => '1',
-            Digit::D2 => '2',
-            Digit::D3 => '3',
-            Digit::D4 => '4',
-            Digit::D5 => '5',
-            Digit::D6 => '6',
-            Digit::D7 => '7',
-            Digit::D8 => '8',
-            Digit::D9 => '9',
+            Digit::D0 => "0",
+            Digit::D1 => "1",
+            Digit::D2 => "2",
+            Digit::D3 => "3",
+            Digit::D4 => "4",
+            Digit::D5 => "5",
+            Digit::D6 => "6",
+            Digit::D7 => "7",
+            Digit::D8 => "8",
+            Digit::D9 => "9",
         };
-        f.write_fmt(format_args!("{}", ch))
+        f.write_str(ch)
     }
 }
 
@@ -85,7 +99,7 @@ impl Display for Guess {
 
 /// Feedback for a guess: `deads` = correct digit in correct position,
 /// `injures` = correct digit but wrong position.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GuessResult {
     pub deads: u8,
     pub injures: u8,
@@ -94,9 +108,40 @@ pub struct GuessResult {
 impl GuessResult {
     pub const ZERO: Self = Self::zero();
 
+    // In no specific order
+    pub const ALL: [Self; 14] = {
+        const fn grade(deads: u8, injures: u8) -> GuessResult {
+            match GuessResult::new(deads, injures) {
+                Ok(guess) => guess,
+                Err(_) => unreachable!(),
+            }
+        }
+
+        [
+            grade(0, 0),
+            grade(0, 1),
+            grade(0, 2),
+            grade(0, 3),
+            grade(0, 4),
+            grade(1, 0),
+            grade(1, 1),
+            grade(1, 2),
+            grade(1, 3),
+            grade(2, 0),
+            grade(2, 1),
+            grade(2, 2),
+            grade(3, 0),
+            // grade(3, 1), Can't have
+            grade(4, 0),
+        ]
+    };
+
+    pub const WIN: Self = GuessResult {
+        deads: 4,
+        injures: 0,
+    };
+
     pub const fn new(deads: u8, injures: u8) -> Result<Self, GuessResultError> {
-        // There are more logical checks that we won't cover.
-        // e.g 3d 1j is impossible
         if deads > 4 {
             return Err(GuessResultError {
                 msg: "deads must be 0..=4",
@@ -115,6 +160,12 @@ impl GuessResult {
             });
         }
 
+        if deads == 3 && injures == 1 {
+            return Err(GuessResultError {
+                msg: "A score of 3 deads and 1 injure is impossible",
+            });
+        }
+
         Ok(Self { deads, injures })
     }
 
@@ -127,6 +178,10 @@ impl GuessResult {
 
     pub const fn is_win(self) -> bool {
         self.deads == 4
+    }
+
+    pub const fn const_eq(self, other: Self) -> bool {
+        (self.deads == other.deads) && (self.injures == other.injures)
     }
 
     /// update from a digit comparison: `i` is position in self being checked,
@@ -184,14 +239,25 @@ impl Guess {
     /// Generate a random guess with unique digits.
     pub fn random() -> Guess {
         let mut rng = rng();
-        let digits: Vec<Digit> = (0u8..=9u8)
-            .map(|v| Digit::try_from(v).expect("valid digit"))
-            .collect();
-
-        let mut pick = digits;
+        let mut pick = Digit::SET;
         pick.shuffle(&mut rng);
-
         Guess([pick[0], pick[1], pick[2], pick[3]])
+    }
+
+    pub fn non_overlapping_randoms() -> (Guess, Guess) {
+        let mut rng = rng();
+        let mut pick = Digit::SET;
+        pick.shuffle(&mut rng);
+        let guess_one = Guess([pick[0], pick[1], pick[2], pick[3]]);
+        let guess_two = Guess([pick[4], pick[5], pick[6], pick[7]]);
+        (guess_one, guess_two)
+    }
+
+    pub const fn non_overlapping_randoms_const() -> (Guess, Guess) {
+        let pick = Digit::SET;
+        let guess_one = Guess([pick[0], pick[1], pick[2], pick[3]]);
+        let guess_two = Guess([pick[4], pick[5], pick[6], pick[7]]);
+        (guess_one, guess_two)
     }
 }
 
